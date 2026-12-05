@@ -31,6 +31,22 @@ jobs:
 
           echo "PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPGFjY2Vzc2liaWxpdHktc2VydmljZSB4bWxuczphbmRyb2lkPSJodHRwOi8vc2NoZW1hcy5hbmRyb2lkLmNvbS9hcGsvcmVzL2FuZHJvaWQiCiAgICBhbmRyb2lkOmFjY2Vzc2liaWxpdHlFdmVudFR5cGVzPSJ0eXBlQWxsTWFzayIKICAgIGFuZHJvaWQ6YWNjZXNzaWJpbGl0eUZlZWRiYWNrVHlwZT0iZmVlZGJhY2tHZW5lcmljIgogICAgYW5kcm9pZDphY2Nlc3NpYmlsaXR5RmxhZ3M9ImZsYWdEZWZhdWx0fGZsYWdSZXRyaWV2ZUludGVyYWN0aXZlV2luZG93cyIKICAgIGFuZHJvaWQ6Y2FuUGVyZm9ybUdlc3R1cmVzPSJ0cnVlIgogICAgYW5kcm9pZDpjYW5SZXRyaWV2ZVdpbmRvd0NvbnRlbnQ9InRydWUiCiAgICBhbmRyb2lkOm5vdGlmaWNhdGlvblRpbWVvdXQ9IjUwIiAvPg==" | base64 -d > stick/res/xml/accessibility_service_config.xml
 
+          python3 -c '
+          import pathlib, re
+          for p in pathlib.Path(".").rglob("*.java"):
+              t = p.read_text(encoding="utf-8")
+              t = re.sub(r"(\w+)\.setOnClickListener\(v -> ([^;]+)\);", r"\1.setOnClickListener(new android.view.View.OnClickListener() { public void onClick(android.view.View v) { \2; } });", t)
+              t = re.sub(r"btnLeft\.setOnLongClickListener\(v -> \{([\s\S]*?)\}\);", r"btnLeft.setOnLongClickListener(new android.view.View.OnLongClickListener() { public boolean onLongClick(android.view.View v) {\1} });", t)
+              t = re.sub(r"touchpadView\.setOnTouchListener\(\(v, event\) -> \{([\s\S]*?)\}\);", r"touchpadView.setOnTouchListener(new android.view.View.OnTouchListener() { public boolean onTouch(android.view.View v, android.view.MotionEvent event) {\1} });", t)
+              t = re.sub(r"new Thread\(\(\) -> \{([\s\S]*?)\}\)\.start\(\);", r"new Thread(new Runnable() { public void run() {\1} }).start();", t)
+              t = re.sub(r"uiHandler\.post\(\(\) -> \{([\s\S]*?)\}\);", r"uiHandler.post(new Runnable() { public void run() {\1} });", t)
+              t = re.sub(r"uiHandler\.post\(\(\) -> ([^;]+)\);", r"uiHandler.post(new Runnable() { public void run() { \1; } });", t)
+              t = re.sub(r"new Thread\(\(\) -> ([^;]+)\)\.start\(\);", r"new Thread(new Runnable() { public void run() { \1; } }).start();", t)
+              t = re.sub(r"b\.setPositiveButton\(\"Да\", \(d, w\) -> \{([\s\S]*?)\}\);", r"b.setPositiveButton(\"Да\", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {\1} });", t)
+              t = re.sub(r"b\.setNegativeButton\(\"Нет\", \(d, w\) -> \{([\s\S]*?)\}\);", r"b.setNegativeButton(\"Нет\", new android.content.DialogInterface.OnClickListener() { public void onClick(android.content.DialogInterface d, int w) {\1} });", t)
+              p.write_text(t, encoding="utf-8")
+          '
+
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=LocalMouse,O=Android,C=RU"
 
           build_app() {
