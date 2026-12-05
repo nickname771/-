@@ -334,9 +334,7 @@ jobs:
                   root.addView(centerBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
                   setContentView(root);
 
-                  powerBtn.setOnClickListener(new View.OnClickListener() {
-                  powerBtn.setOnClickListener(new View.OnClickListener() {
-                      public void onClick(View v) {
+                  powerBtn.setOnClickListener(new View.OnClickListener() {                      public void onClick(View v) {
                           if (!MouseAccessibilityService.isServiceRunning) {
                               Toast.makeText(MainActivity.this, "Включите 'Локальный тачпад' в Спец. возможностях", Toast.LENGTH_LONG).show();
                               startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));
