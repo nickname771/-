@@ -1,0 +1,69 @@
+name: Build LocalMouse APKs
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build Phone and Stick APKs
+        run: |
+          SDK_DIR=$ANDROID_HOME
+          BUILD_TOOLS=$(ls $SDK_DIR/build-tools | sort -V | tail -n 1)
+          PLATFORM=$SDK_DIR/platforms/android-33/android.jar
+          if [ ! -f "$PLATFORM" ]; then
+            PLATFORM=$(find $SDK_DIR/platforms -name "android.jar" | sort -V | tail -n 1)
+          fi
+
+          keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=LocalMouse,O=Android,C=RU"
+
+          build_app() {
+            APP_DIR=$1
+            OUT_NAME=$2
+            mkdir -p $APP_DIR/build/gen $APP_DIR/build/obj $APP_DIR/build/apk
+
+            if [ -d "$APP_DIR/res" ]; then
+              $SDK_DIR/build-tools/$BUILD_TOOLS/aapt package -f -m -J $APP_DIR/build/gen -M $APP_DIR/AndroidManifest.xml -S $APP_DIR/res -I $PLATFORM
+            else
+              $SDK_DIR/build-tools/$BUILD_TOOLS/aapt package -f -m -J $APP_DIR/build/gen -M $APP_DIR/AndroidManifest.xml -I $PLATFORM
+            fi
+
+            find $APP_DIR/src $APP_DIR/build/gen -name "*.java" > $APP_DIR/sources.txt
+            javac -source 1.8 -target 1.8 -bootclasspath $PLATFORM -classpath $PLATFORM -d $APP_DIR/build/obj @$APP_DIR/sources.txt
+
+            $SDK_DIR/build-tools/$BUILD_TOOLS/d8 --lib $PLATFORM --output $APP_DIR/build/apk $(find $APP_DIR/build/obj -name "*.class")
+
+            if [ -d "$APP_DIR/res" ]; then
+              $SDK_DIR/build-tools/$BUILD_TOOLS/aapt package -f -M $APP_DIR/AndroidManifest.xml -S $APP_DIR/res -I $PLATFORM -F $APP_DIR/build/unsigned.apk $APP_DIR/build/apk
+            else
+              $SDK_DIR/build-tools/$BUILD_TOOLS/aapt package -f -M $APP_DIR/AndroidManifest.xml -I $PLATFORM -F $APP_DIR/build/unsigned.apk $APP_DIR/build/apk
+            fi
+
+            $SDK_DIR/build-tools/$BUILD_TOOLS/zipalign -f 4 $APP_DIR/build/unsigned.apk $APP_DIR/build/aligned.apk
+            $SDK_DIR/build-tools/$BUILD_TOOLS/apksigner sign --ks debug.keystore --ks-pass pass:android --out $OUT_NAME $APP_DIR/build/aligned.apk
+          }
+
+          build_app "phone" "LocalMouse-Phone.apk"
+          build_app "stick" "LocalMouse-Stick.apk"
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: LocalMouse-APKs
+          path: |
+            LocalMouse-Phone.apk
+            LocalMouse-Stick.apk
