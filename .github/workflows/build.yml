@@ -17,17 +17,11 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Build Phone and Stick APKs
         run: |
-          SDK_DIR=$ANDROID_HOME
+          SDK_DIR=${ANDROID_HOME:-/usr/local/lib/android/sdk}
           BUILD_TOOLS=$(ls $SDK_DIR/build-tools | sort -V | tail -n 1)
-          PLATFORM=$SDK_DIR/platforms/android-33/android.jar
-          if [ ! -f "$PLATFORM" ]; then
-            PLATFORM=$(find $SDK_DIR/platforms -name "android.jar" | sort -V | tail -n 1)
-          fi
+          PLATFORM=$(find $SDK_DIR/platforms -name "android.jar" | sort -V | tail -n 1)
 
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=LocalMouse,O=Android,C=RU"
 
