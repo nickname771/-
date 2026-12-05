@@ -146,7 +146,6 @@ jobs:
                   LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
 
                   View touchpadView = new View(this);
-                  View touchpadView = new View(this);
                   touchpadView.setBackground(makeBox("#9CA3AF", "#4B5563", 16));
                   LinearLayout.LayoutParams padParams = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
                   padParams.rightMargin = dp(8);
