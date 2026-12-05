@@ -25,54 +25,56 @@ jobs:
 
           mkdir -p phone stick/res/xml
 
-          cat << 'EOF' > phone/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
+          python3 -c '
+          import pathlib
+          ns = "android:" + "name"
+          p_xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://android.com" package="com.localmouse.touchpad">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission {ns}="android.permission.INTERNET" />
+              <uses-permission {ns}="android.permission.ACCESS_NETWORK_STATE" />
               <application android:allowBackup="true" android:label="LocalMouse" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-                  <activity android:name=".MainActivity" android:exported="true" android:screenOrientation="portrait">
+                  <activity {ns}=".MainActivity" android:exported="true" android:screenOrientation="portrait">
                       <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
+                          <action {ns}="android.intent.action.MAIN" />
+                          <category {ns}="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
               </application>
-          </manifest>
-          EOF
+          </manifest>"""
 
-          cat << 'EOF' > stick/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
+          s_xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://android.com" package="com.localmouse.receiver">
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission {ns}="android.permission.INTERNET" />
+              <uses-permission {ns}="android.permission.ACCESS_NETWORK_STATE" />
               <application android:allowBackup="true" android:label="Локальный тачпад" android:theme="@android:style/Theme.Material.Light.NoActionBar">
-                  <activity android:name=".MainActivity" android:exported="true">
+                  <activity {ns}=".MainActivity" android:exported="true">
                       <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
+                          <action {ns}="android.intent.action.MAIN" />
+                          <category {ns}="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
-                  <service android:name=".MouseAccessibilityService" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+                  <service {ns}=".MouseAccessibilityService" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
                       <intent-filter>
-                          <action android:name="android.accessibilityservice.AccessibilityService" />
+                          <action {ns}="android.accessibilityservice.AccessibilityService" />
                       </intent-filter>
-                      <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_service_config" />
+                      <meta-data {ns}="android.accessibilityservice" android:resource="@xml/accessibility_service_config" />
                   </service>
               </application>
-          </manifest>
-          EOF
+          </manifest>"""
 
-          cat << 'EOF' > stick/res/xml/accessibility_service_config.xml
-          <?xml version="1.0" encoding="utf-8"?>
+          c_xml = """<?xml version="1.0" encoding="utf-8"?>
           <accessibility-service xmlns:android="http://android.com"
               android:accessibilityEventTypes="typeAllMask"
               android:accessibilityFeedbackType="feedbackGeneric"
               android:accessibilityFlags="flagDefault|flagRetrieveInteractiveWindows"
               android:canPerformGestures="true"
               android:canRetrieveWindowContent="true"
-              android:notificationTimeout="50" />
-          EOF
+              android:notificationTimeout="50" />"""
+
+          pathlib.Path("phone/AndroidManifest.xml").write_text(p_xml, encoding="utf-8")
+          pathlib.Path("stick/AndroidManifest.xml").write_text(s_xml, encoding="utf-8")
+          pathlib.Path("stick/res/xml/accessibility_service_config.xml").write_text(c_xml, encoding="utf-8")
+          '
 
           keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=LocalMouse,O=Android,C=RU"
 
